@@ -7,46 +7,64 @@ export default function Login() {
   const [active, setActive] = useState(false);
   const navigate = useNavigate();
 
+  // --- Регистрация ---
   async function register(e) {
     e.preventDefault();
-    const clinic_name = document.getElementById("reg_clinic_name").value;
-    const email = document.getElementById("reg_email").value;
+    const email = document.getElementById("reg_email").value.trim();
     const password = document.getElementById("reg_password").value;
+    const role = document.getElementById("reg_role").value; // <- добавлено
 
     const response = await fetch(`${BASE_URL}/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clinic_name, email, password }),
+      body: JSON.stringify({
+        email,
+        password,
+        clinic_name: "Default Clinic", // обязательное поле
+        role, // <- берём из select
+      }),
     });
 
     if (response.ok) {
-      alert("Регистрация прошла успешно! Теперь войдите.");
-      setActive(false);
+      alert("✅ Регистрация прошла успешно! Теперь войдите.");
+      setActive(false); // переключаем на форму входа
     } else {
       const result = await response.json();
       alert(result.detail || "Ошибка регистрации");
     }
   }
 
+  // --- Логин ---
   async function login(e) {
     e.preventDefault();
-    const email = document.getElementById("login_email").value;
+    const email = document.getElementById("login_email").value.trim();
     const password = document.getElementById("login_password").value;
 
-    const formData = new URLSearchParams();
-    formData.append("username", email);
-    formData.append("password", password);
+    const params = new URLSearchParams();
+    params.append("username", email); // backend ждёт username
+    params.append("password", password);
 
     const response = await fetch(`${BASE_URL}/token`, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: params.toString(),
     });
 
     if (response.ok) {
       const result = await response.json();
-      localStorage.setItem("token", result.access_token);
-      navigate("/selection");  // редирект после успешного логина
+
+      // ✅ сохраняем всё, что пришло от backend
+      localStorage.setItem("token", result.access_token || "");
+      localStorage.setItem("role", result.role || "");
+      localStorage.setItem("email", result.email || "");
+      localStorage.setItem("full_name", result.full_name || "");
+
+      console.log("🔹 Сохранили в localStorage:", result);
+
+      alert("✅ Вход выполнен успешно!");
+      navigate("/selection"); // редирект
     } else {
       const result = await response.json();
       alert(result.detail || "Ошибка входа");
@@ -55,7 +73,7 @@ export default function Login() {
 
   return (
     <div className={`wrapper ${active ? "active" : ""}`}>
-      {/* Вход */}
+      {/* Форма входа */}
       <div className="form-wrapper sign-in">
         <form onSubmit={login}>
           <h2>Вход</h2>
@@ -79,14 +97,10 @@ export default function Login() {
         </form>
       </div>
 
-      {/* Регистрация */}
+      {/* Форма регистрации */}
       <div className="form-wrapper sign-up">
         <form onSubmit={register}>
           <h2>Регистрация</h2>
-          <div className="input-group">
-            <input type="text" id="reg_clinic_name" required />
-            <label htmlFor="reg_clinic_name">Название клиники</label>
-          </div>
           <div className="input-group">
             <input type="email" id="reg_email" required />
             <label htmlFor="reg_email">Email</label>
@@ -94,6 +108,14 @@ export default function Login() {
           <div className="input-group">
             <input type="password" id="reg_password" required />
             <label htmlFor="reg_password">Пароль</label>
+          </div>
+          <div className="input-group">
+            <label htmlFor="reg_role">Роль</label>
+            <select id="reg_role" required>
+              <option value="registrar">Регистратор</option>
+              <option value="doctor">Врач</option>
+              <option value="admin">Администратор</option>
+            </select>
           </div>
           <button type="submit">Зарегистрироваться</button>
           <div className="signUp-link">
