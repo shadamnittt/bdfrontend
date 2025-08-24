@@ -12,7 +12,7 @@ export default function Login() {
     e.preventDefault();
     const email = document.getElementById("reg_email").value.trim();
     const password = document.getElementById("reg_password").value;
-    const role = document.getElementById("reg_role").value; // <- добавлено
+    const role = document.getElementById("reg_role").value;
 
     const response = await fetch(`${BASE_URL}/register`, {
       method: "POST",
@@ -20,14 +20,14 @@ export default function Login() {
       body: JSON.stringify({
         email,
         password,
-        clinic_name: "Default Clinic", // обязательное поле
-        role, // <- берём из select
+        clinic_name: "Default Clinic",
+        role,
       }),
     });
 
     if (response.ok) {
       alert("✅ Регистрация прошла успешно! Теперь войдите.");
-      setActive(false); // переключаем на форму входа
+      setActive(false);
     } else {
       const result = await response.json();
       alert(result.detail || "Ошибка регистрации");
@@ -39,10 +39,12 @@ export default function Login() {
     e.preventDefault();
     const email = document.getElementById("login_email").value.trim();
     const password = document.getElementById("login_password").value;
+    const pin = document.getElementById("login_pin").value;
 
     const params = new URLSearchParams();
-    params.append("username", email); // backend ждёт username
+    params.append("username", email);
     params.append("password", password);
+    params.append("scope", pin); // 🔑 пинкод отправляем сюда
 
     const response = await fetch(`${BASE_URL}/token`, {
       method: "POST",
@@ -54,17 +56,12 @@ export default function Login() {
 
     if (response.ok) {
       const result = await response.json();
-
-      // ✅ сохраняем всё, что пришло от backend
-      localStorage.setItem("token", result.access_token || "");
-      localStorage.setItem("role", result.role || "");
-      localStorage.setItem("email", result.email || "");
-      localStorage.setItem("full_name", result.full_name || "");
-
-      console.log("🔹 Сохранили в localStorage:", result);
-
+      localStorage.setItem("token", result.access_token);
+      localStorage.setItem("role", result.role);
+      localStorage.setItem("email", result.email);
+      localStorage.setItem("full_name", result.full_name);
       alert("✅ Вход выполнен успешно!");
-      navigate("/selection"); // редирект
+      navigate("/selection");
     } else {
       const result = await response.json();
       alert(result.detail || "Ошибка входа");
@@ -84,6 +81,10 @@ export default function Login() {
           <div className="input-group">
             <input type="password" id="login_password" required />
             <label htmlFor="login_password">Пароль</label>
+          </div>
+          <div className="input-group">
+            <input type="text" id="login_pin" required />
+            <label htmlFor="login_pin">Пинкод</label>
           </div>
           <button type="submit">Войти</button>
           <div className="signUp-link">
