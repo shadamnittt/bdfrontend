@@ -1,6 +1,7 @@
 import "../styles/dashboard.css";
 import { useEffect } from "react";
 import { BASE_URL } from "../config";
+import { Chart } from "chart.js";
 
 export default function Dashboard() {
   // Загружаем данные клиентов при монтировании
